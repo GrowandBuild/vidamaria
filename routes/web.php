@@ -100,6 +100,7 @@ Route::middleware('auth')->group(function () {
         // Dashboard de Agenda (admin) - visão tipo "colunas por profissional"
         Route::get('/admin/agenda', [App\Http\Controllers\AdminAgendaController::class, 'index'])->name('admin.agenda');
         Route::get('/admin/agenda/events', [App\Http\Controllers\AdminAgendaController::class, 'events'])->name('admin.agenda.events');
+        Route::post('/admin/agenda/configuracao', [App\Http\Controllers\AdminAgendaController::class, 'saveConfiguracao'])->name('admin.agenda.configuracao');
         
         Route::get('/formas-pagamento', [FormaPagamentoController::class, 'index'])->name('formas-pagamento.index');
         Route::get('/formas-pagamento/create', [FormaPagamentoController::class, 'create'])->name('formas-pagamento.create');
