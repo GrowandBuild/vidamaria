@@ -495,9 +495,9 @@ class AgendamentoController extends Controller
         $profissionalId = $request->profissional_id;
         $servicoId = $request->servico_id;
         $data = $request->data;
-        $from = $request->input('from', '09:00');
-        $to = $request->input('to', '17:30');
-        $step = $request->input('step', 30);
+        $from = $request->input('from', '08:00'); // Horário inicial mais cedo
+        $to = $request->input('to', '20:00');   // Horário final mais tarde
+        $step = $request->input('step', 50);    // Blocos de 50 minutos
 
         $servico = Servico::find($servicoId);
         $duracao = $servico->duracao_minutos ?? 30;
@@ -565,12 +565,13 @@ class AgendamentoController extends Controller
             ];
         }
 
-        // Gerar timeslots entre from e to com step
+        // Gerar timeslots entre from e to com step de 50 minutos
         $result = [];
         $fromParts = explode(':', $from);
         $toParts = explode(':', $to);
         $cur = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', "$data {$fromParts[0]}:{$fromParts[1]}:00");
         $end = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', "$data {$toParts[0]}:{$toParts[1]}:00");
+        
         while ($cur <= $end) {
             $horaFimSug = $cur->copy()->addMinutes($duracao);
             $disponivel = true;
@@ -595,7 +596,7 @@ class AgendamentoController extends Controller
                 'hora' => $cur->format('H:i'),
                 'disponivel' => $disponivel
             ];
-            $cur->addMinutes($step);
+            $cur->addMinutes($step); // Avançar 50 minutos
         }
 
         return response()->json(['timeslots' => $result]);
