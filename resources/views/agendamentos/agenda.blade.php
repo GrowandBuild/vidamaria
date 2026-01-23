@@ -111,6 +111,14 @@
                         $intervaloAtendimento = \App\Models\Setting::get('agenda.intervalo_atendimento', 10);
                         $cicloTotal = $duracaoAtendimento + $intervaloAtendimento;
                         
+                        // DEBUG: Mostrar valores carregados
+                        error_log("=== DEBUG AGENDA ===");
+                        error_log("Horário Inicial: " . $horarioInicial);
+                        error_log("Horário Final: " . $horarioFinal);
+                        error_log("Duração Atendimento: " . $duracaoAtendimento);
+                        error_log("Intervalo: " . $intervaloAtendimento);
+                        error_log("Ciclo Total: " . $cicloTotal);
+                        
                         // GERAR TODOS OS HORÁRIOS DO CICLO (sempre!)
                         $todosHorarios = [];
                         $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horarioInicial);
@@ -120,6 +128,8 @@
                             $todosHorarios[] = $horaAtual->format('H:i');
                             $horaAtual->addMinutes($cicloTotal);
                         }
+                        
+                        error_log("Horários gerados: " . implode(', ', $todosHorarios));
                         
                         // Coletar horários que têm agendamentos (apenas para verificação)
                         $horariosComAgendamentos = [];
