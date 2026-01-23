@@ -121,6 +121,26 @@
                     </div>
                 </div>
 
+                <!-- Card: Configuração de Horários -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                        <div class="flex items-center mb-4">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-900">Horários de Atendimento</h2>
+                                <p class="text-sm text-gray-500">Configuração automática de horários</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            @include('profile.partials.time-slots-config-form')
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Barra de Ações Rápidas -->
