@@ -18,7 +18,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Manicure',
                 'descricao' => 'Manicure tradicional com esmaltação',
                 'preco' => 30.00,
-                'duracao' => ,
+                'duracao' => 30,
                 'ativo' => true,
             ]
         );
@@ -29,7 +29,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Pedicure',
                 'descricao' => 'Pedicure tradicional com esmaltação',
                 'preco' => 35.00,
-                'duracao' => ,
+                'duracao' => 40,
                 'ativo' => true,
             ]
         );
@@ -40,7 +40,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Esmaltação em Gel',
                 'descricao' => 'Esmaltação em gel com durabilidade de até 3 semanas',
                 'preco' => 50.00,
-                'duracao' => ,
+                'duracao' => 45,
                 'ativo' => true,
             ]
         );
@@ -51,7 +51,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Spa dos Pés',
                 'descricao' => 'Tratamento completo dos pés com hidratação e esmaltação',
                 'preco' => 60.00,
-                'duracao' => ,
+                'duracao' => 60,
                 'ativo' => true,
             ]
         );
@@ -62,7 +62,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Unhas Decoradas',
                 'descricao' => 'Esmaltação com decorações e artes especiais',
                 'preco' => 70.00,
-                'duracao' => ,
+                'duracao' => 50,
                 'ativo' => true,
             ]
         );
@@ -73,7 +73,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Manicure + Pedicure',
                 'descricao' => 'Pacote completo: manicure e pedicure',
                 'preco' => 55.00,
-                'duracao' => ,
+                'duracao' => 70,
                 'ativo' => true,
             ]
         );
@@ -84,7 +84,7 @@ class ServicosSeeder extends Seeder
                 'nome' => 'Corte Masculino',
                 'descricao' => 'Corte tradicional masculino',
                 'preco' => 30.00,
-                'duracao' => ,
+                'duracao' => 30,
                 'ativo' => true,
             ]
         );
