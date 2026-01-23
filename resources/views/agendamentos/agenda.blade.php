@@ -111,7 +111,17 @@
                         $intervaloAtendimento = \App\Models\Setting::get('agenda.intervalo_atendimento', 10);
                         $cicloTotal = $duracaoAtendimento + $intervaloAtendimento;
                         
-                        // Coletar todos os horários que têm agendamentos
+                        // GERAR TODOS OS HORÁRIOS DO CICLO (sempre!)
+                        $todosHorarios = [];
+                        $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horarioInicial);
+                        $horaFimLimite = \Carbon\Carbon::createFromFormat('H:i', $horarioFinal);
+                        
+                        while ($horaAtual->lte($horaFimLimite)) {
+                            $todosHorarios[] = $horaAtual->format('H:i');
+                            $horaAtual->addMinutes($cicloTotal);
+                        }
+                        
+                        // Coletar horários que têm agendamentos (apenas para verificação)
                         $horariosComAgendamentos = [];
                         foreach ($agendamentos as $ag) {
                             $horaInicio = $ag->data_hora->format('H:i');
@@ -135,48 +145,8 @@
                             }
                         }
                         
-                        // Se não houver agendamentos, gerar horários padrão baseados na configuração
-                        if (empty($horariosComAgendamentos)) {
-                            $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horarioInicial);
-                            $horaFimLimite = \Carbon\Carbon::createFromFormat('H:i', $horarioFinal);
-                            
-                            while ($horaAtual->lte($horaFimLimite)) {
-                                $horariosComAgendamentos[] = $horaAtual->format('H:i');
-                                $horaAtual->addMinutes($cicloTotal);
-                            }
-                        } else {
-                            // Ordenar horários
-                            sort($horariosComAgendamentos);
-                            
-                            // Adicionar contexto: 1 ciclo antes do primeiro e 1 depois do último
-                            $primeiroHorario = \Carbon\Carbon::createFromFormat('H:i', $horariosComAgendamentos[0]);
-                            $ultimoHorario = \Carbon\Carbon::createFromFormat('H:i', $horariosComAgendamentos[count($horariosComAgendamentos) - 1]);
-                            
-                            $horariosComContexto = [];
-                            // Adicionar 1 ciclo antes
-                            $horaContexto = $primeiroHorario->copy()->subMinutes($cicloTotal);
-                            for ($i = 0; $i < 2; $i++) {
-                                if ($horaContexto->format('H:i') >= $horarioInicial) {
-                                    $horariosComContexto[] = $horaContexto->format('H:i');
-                                }
-                                $horaContexto->addMinutes($cicloTotal);
-                            }
-                            
-                            // Adicionar horários com agendamentos
-                            $horariosComContexto = array_merge($horariosComContexto, $horariosComAgendamentos);
-                            
-                            // Adicionar 1 ciclo depois
-                            $horaContexto = $ultimoHorario->copy()->addMinutes($cicloTotal);
-                            for ($i = 0; $i < 2; $i++) {
-                                if ($horaContexto->format('H:i') <= $horarioFinal) {
-                                    $horariosComContexto[] = $horaContexto->format('H:i');
-                                }
-                                $horaContexto->addMinutes($cicloTotal);
-                            }
-                            
-                            $horariosComAgendamentos = array_unique($horariosComContexto);
-                            sort($horariosComAgendamentos);
-                        }
+                        // Usar TODOS os horários do ciclo como base
+                        $horariosComAgendamentos = $todosHorarios;
                         
                         // Agrupar agendamentos por profissional e horário
                         $agendamentosPorProf = [];
