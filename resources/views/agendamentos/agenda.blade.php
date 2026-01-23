@@ -104,6 +104,13 @@
                 </thead>
                 <tbody>
                     @php
+                        // Carregar configurações dinâmicas de horários
+                        $horarioInicial = \App\Models\Setting::get('agenda.horario_inicial', '08:00');
+                        $horarioFinal = \App\Models\Setting::get('agenda.horario_final', '20:00');
+                        $duracaoAtendimento = \App\Models\Setting::get('agenda.duracao_atendimento', 50);
+                        $intervaloAtendimento = \App\Models\Setting::get('agenda.intervalo_atendimento', 10);
+                        $cicloTotal = $duracaoAtendimento + $intervaloAtendimento;
+                        
                         // Coletar todos os horários que têm agendamentos
                         $horariosComAgendamentos = [];
                         foreach ($agendamentos as $ag) {
@@ -116,7 +123,7 @@
                                 $horariosComAgendamentos[] = $horaInicio;
                             }
                             
-                            // Adicionar horários intermediários (a cada 30min)
+                            // Adicionar horários intermediários (a cada ciclo)
                             $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horaInicio);
                             $horaFimObj = \Carbon\Carbon::createFromFormat('H:i', $horaFim);
                             while ($horaAtual->lt($horaFimObj)) {
@@ -124,40 +131,47 @@
                                 if (!in_array($horaStr, $horariosComAgendamentos)) {
                                     $horariosComAgendamentos[] = $horaStr;
                                 }
-                                $horaAtual->addMinutes(30);
+                                $horaAtual->addMinutes($cicloTotal);
                             }
                         }
                         
-                        // Se não houver agendamentos, mostrar horários padrão (9h-18h)
+                        // Se não houver agendamentos, gerar horários padrão baseados na configuração
                         if (empty($horariosComAgendamentos)) {
-                            for ($h = 9; $h < 18; $h++) {
-                                $horariosComAgendamentos[] = sprintf('%02d:00', $h);
-                                $horariosComAgendamentos[] = sprintf('%02d:30', $h);
+                            $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horarioInicial);
+                            $horaFimLimite = \Carbon\Carbon::createFromFormat('H:i', $horarioFinal);
+                            
+                            while ($horaAtual->lte($horaFimLimite)) {
+                                $horariosComAgendamentos[] = $horaAtual->format('H:i');
+                                $horaAtual->addMinutes($cicloTotal);
                             }
                         } else {
                             // Ordenar horários
                             sort($horariosComAgendamentos);
                             
-                            // Adicionar contexto: 1 hora antes do primeiro e 1 hora depois do último
+                            // Adicionar contexto: 1 ciclo antes do primeiro e 1 depois do último
                             $primeiroHorario = \Carbon\Carbon::createFromFormat('H:i', $horariosComAgendamentos[0]);
                             $ultimoHorario = \Carbon\Carbon::createFromFormat('H:i', $horariosComAgendamentos[count($horariosComAgendamentos) - 1]);
                             
                             $horariosComContexto = [];
-                            // Adicionar 1 hora antes
-                            $horaContexto = $primeiroHorario->copy()->subHour();
+                            // Adicionar 1 ciclo antes
+                            $horaContexto = $primeiroHorario->copy()->subMinutes($cicloTotal);
                             for ($i = 0; $i < 2; $i++) {
-                                $horariosComContexto[] = $horaContexto->format('H:i');
-                                $horaContexto->addMinutes(30);
+                                if ($horaContexto->format('H:i') >= $horarioInicial) {
+                                    $horariosComContexto[] = $horaContexto->format('H:i');
+                                }
+                                $horaContexto->addMinutes($cicloTotal);
                             }
                             
                             // Adicionar horários com agendamentos
                             $horariosComContexto = array_merge($horariosComContexto, $horariosComAgendamentos);
                             
-                            // Adicionar 1 hora depois
-                            $horaContexto = $ultimoHorario->copy()->addMinutes(30);
+                            // Adicionar 1 ciclo depois
+                            $horaContexto = $ultimoHorario->copy()->addMinutes($cicloTotal);
                             for ($i = 0; $i < 2; $i++) {
-                                $horariosComContexto[] = $horaContexto->format('H:i');
-                                $horaContexto->addMinutes(30);
+                                if ($horaContexto->format('H:i') <= $horarioFinal) {
+                                    $horariosComContexto[] = $horaContexto->format('H:i');
+                                }
+                                $horaContexto->addMinutes($cicloTotal);
                             }
                             
                             $horariosComAgendamentos = array_unique($horariosComContexto);
@@ -216,8 +230,8 @@
                                     @if($agendamentoPrincipal)
                                         @php
                                             $duracao = $agendamentoPrincipal->servico ? $agendamentoPrincipal->servico->duracao_minutos : 30;
-                                            // Calcular quantos slots de 30min o agendamento ocupa
-                                            $slots = max(1, ceil($duracao / 30));
+                                            // Calcular quantos slots de ciclo o agendamento ocupa
+                                            $slots = max(1, ceil($duracao / $cicloTotal));
                                             
                                             // Calcular altura: considerar que linhas vazias têm 25px e linhas com agendamento têm 70px
                                             // Mas para simplificar, vamos usar 70px por slot quando há agendamento
