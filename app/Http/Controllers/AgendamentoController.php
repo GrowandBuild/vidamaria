@@ -497,17 +497,17 @@ class AgendamentoController extends Controller
         $data = $request->data;
         $from = $request->input('from', '08:00'); // Horário inicial mais cedo
         $to = $request->input('to', '20:00');   // Horário final mais tarde
-        $step = $request->input('step', 50);    // Blocos de 50 minutos
+        $step = $request->input('step', 60);    // Ciclo de 60 minutos (50+10)
 
         $servico = Servico::find($servicoId);
         $duracao = $servico->duracao_minutos ?? 30;
 
         // Verificar se o usuário quer mostrar agenda comprometida
-        // TEMPORÁRIO: Sempre buscar agendamentos existentes
-        $mostrarAgendaComprometida = true;
+        // MUDANÇA: Mostrar TODOS os horários do ciclo automático
+        $mostrarAgendaComprometida = false;
         
         /*
-        $mostrarAgendaComprometida = false;
+        $mostrarAgendaComprometida = true;
         if (auth()->check()) {
             $user = auth()->user();
             
@@ -528,12 +528,16 @@ class AgendamentoController extends Controller
         \Log::info("mostrar_agenda_comprometida: " . ($mostrarAgendaComprometida ? 'TRUE' : 'FALSE'));
 
         // Buscar agendamentos do profissional na data
-        // TEMPORÁRIO: Sempre buscar agendamentos para teste
+        // MUDANÇA: Não buscar agendamentos para mostrar todos horários disponíveis
+        $agendamentos = collect([]);
+        
+        /*
         $agendamentos = Agendamento::where('profissional_id', $profissionalId)
             ->whereDate('data_hora', $data)
             ->where('status', '!=', 'cancelado')
             ->with('servicos')
             ->get();
+        */
         
         /*
         if ($mostrarAgendaComprometida) {
@@ -565,7 +569,7 @@ class AgendamentoController extends Controller
             ];
         }
 
-        // Gerar timeslots entre from e to com step de 50 minutos
+        // Gerar timeslots entre from e to com ciclo de 60 minutos automático
         $result = [];
         $fromParts = explode(':', $from);
         $toParts = explode(':', $to);
@@ -576,18 +580,18 @@ class AgendamentoController extends Controller
             $horaFimSug = $cur->copy()->addMinutes($duracao);
             $disponivel = true;
             
-            // Só verificar conflitos se estiver em modo público
-            if ($mostrarAgendaComprometida) {
-                foreach ($intervalosOcupados as $intervalo) {
-                    $sobreposicao = $cur->lt($intervalo['fim']) && $horaFimSug->gt($intervalo['inicio']);
-                    if ($sobreposicao) {
-                        $disponivel = false;
-                        break;
-                    }
-                }
-            }
+            // MUDANÇA: Não verificar conflitos - mostrar todos horários do ciclo
+            // if ($mostrarAgendaComprometida) {
+            //     foreach ($intervalosOcupados as $intervalo) {
+            //         $sobreposicao = $cur->lt($intervalo['fim']) && $horaFimSug->gt($intervalo['inicio']);
+            //         if ($sobreposicao) {
+            //             $disponivel = false;
+            //             break;
+            //         }
+            //     }
+            // }
             
-            // Em modo privado, todos aparecem como disponíveis
+            // Em modo privado (novo padrão), todos aparecem como disponíveis
             if (!$mostrarAgendaComprometida) {
                 $disponivel = true;
             }
@@ -596,7 +600,7 @@ class AgendamentoController extends Controller
                 'hora' => $cur->format('H:i'),
                 'disponivel' => $disponivel
             ];
-            $cur->addMinutes($step); // Avançar 50 minutos
+            $cur->addMinutes($step); // Avançar 60 minutos (ciclo automático)
         }
 
         return response()->json(['timeslots' => $result]);
