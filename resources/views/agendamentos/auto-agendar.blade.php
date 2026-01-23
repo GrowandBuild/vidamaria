@@ -125,6 +125,30 @@ body {
     background-color: #3B82F6 !important;
     color: white !important;
     border-color: #3B82F6 !important;
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+    z-index: 10;
+    position: relative;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.horario-tile.selected::after {
+    content: '✓';
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #10B981;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.5);
 }
 
 .horario-tile.disabled {
@@ -914,7 +938,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('hora').value = horario;
         console.log('Campo hora atualizado para:', document.getElementById('hora').value);
         
-        // Atualizar visual - limpar todos os estados
+        // Atualizar visual - limpar todos os estados primeiro
         document.querySelectorAll('.horario-tile').forEach(tile => {
             tile.classList.remove('selected', 'indisponivel-selecionado', 'sugerido', 'bg-green-100', 'border-green-500');
             // Restaurar texto original se tiver sido alterado
@@ -922,10 +946,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 tile.textContent = tile.dataset.textoOriginal;
                 delete tile.dataset.textoOriginal;
             }
-            if (tile.dataset.horario === horario) {
-                tile.classList.add('selected');
-            }
         });
+        
+        // Adicionar marcação azul forte no horário selecionado
+        const tileSelecionado = document.querySelector(`[data-horario="${horario}"]`);
+        if (tileSelecionado) {
+            tileSelecionado.classList.add('selected');
+            
+            // Adicionar efeito visual adicional para garantir destaque
+            tileSelecionado.style.transform = 'scale(1.05)';
+            tileSelecionado.style.boxShadow = '0 4px 15px rgba(59, 130, 246, 0.5)';
+            tileSelecionado.style.zIndex = '10';
+            
+            // Remover efeitos após um tempo
+            setTimeout(() => {
+                tileSelecionado.style.transform = '';
+                tileSelecionado.style.boxShadow = '';
+                tileSelecionado.style.zIndex = '';
+            }, 2000);
+            
+            console.log('Horário marcado com azul:', horario);
+        }
         
         // Limpar mensagem de sugestões
         mensagemHorario.classList.add('hidden');
