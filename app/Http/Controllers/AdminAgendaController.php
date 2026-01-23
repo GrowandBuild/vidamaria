@@ -55,9 +55,23 @@ class AdminAgendaController extends Controller
             $service = $a->servico ? $a->servico->nome : null;
             if ($service) $title .= ' — ' . $service;
 
-            $color = '#3B82F6'; // padrão azul
-            if ($a->status === 'concluido') $color = '#10B981';
-            if ($a->status === 'cancelado') $color = '#EF4444';
+            // Cores baseadas no status e duração
+            if ($a->status === 'concluido') {
+                $color = '#10B981'; // verde
+            } elseif ($a->status === 'cancelado') {
+                $color = '#EF4444'; // vermelho
+            } else {
+                // Cores baseadas na duração para agendamentos pendentes/em andamento
+                if ($duracao <= 30) {
+                    $color = '#3B82F6'; // azul - serviços curtos
+                } elseif ($duracao <= 45) {
+                    $color = '#8B5CF6'; // roxo - serviços médios
+                } elseif ($duracao <= 60) {
+                    $color = '#F59E0B'; // laranja - serviços longos
+                } else {
+                    $color = '#DC2626'; // vermelho - serviços muito longos
+                }
+            }
 
             return [
                 'id' => (int)$a->id,
@@ -69,6 +83,8 @@ class AdminAgendaController extends Controller
                 'extendedProps' => [
                     'status' => $a->status,
                     'observacoes' => $a->observacoes,
+                    'duracao' => $duracao,
+                    'duracao_text' => $duracao . ' min',
                 ],
             ];
         })->values();
