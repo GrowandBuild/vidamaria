@@ -10,8 +10,8 @@
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <!-- Navegação de Data -->
                 <div class="flex items-center gap-3 flex-wrap">
-                          <a href="{{ route('agendamentos.agenda', ['data' => \Carbon\Carbon::parse($data)->subDay()->format('Y-m-d'), 'profissional_id' => $profissionalId]) }}" 
-                              class="p-2 rounded-lg transition-colors shadow-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); color: var(--brand-header-text);">
+                    <a href="{{ route('agendamentos.agenda', ['data' => \Carbon\Carbon::parse($data)->subDay()->format('Y-m-d'), 'profissional_id' => $profissionalId]) }}" 
+                       class="p-2 rounded-lg transition-colors shadow-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); color: var(--brand-header-text);">
                         <svg class="w-5 h-5 text-vm-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                         </svg>
@@ -20,17 +20,17 @@
                        class="px-4 py-2 rounded-lg font-bold transition-colors shadow-sm" style="background: rgba(255,255,255,0.08); color: var(--brand-header-text); border: 1px solid rgba(255,255,255,0.06);">
                         Hoje
                     </a>
-                          <a href="{{ route('agendamentos.agenda', ['data' => \Carbon\Carbon::parse($data)->addDay()->format('Y-m-d'), 'profissional_id' => $profissionalId]) }}" 
-                              class="p-2 rounded-lg transition-colors shadow-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); color: var(--brand-header-text);">
+                    <a href="{{ route('agendamentos.agenda', ['data' => \Carbon\Carbon::parse($data)->addDay()->format('Y-m-d'), 'profissional_id' => $profissionalId]) }}" 
+                       class="p-2 rounded-lg transition-colors shadow-sm" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); color: var(--brand-header-text);">
                         <svg class="w-5 h-5 text-vm-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                         </svg>
                     </a>
                     <div class="px-4 py-2 rounded-lg" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.04);">
-                           <input type="date" 
-                               value="{{ $data }}" 
-                               onchange="window.location.href='{{ route('agendamentos.agenda') }}?data=' + this.value + '&profissional_id={{ $profissionalId }}'"
-                               class="border-0 focus:ring-0 font-bold text-sm" style="background: transparent; color: var(--brand-header-text);">
+                        <input type="date" 
+                            value="{{ $data }}" 
+                            onchange="window.location.href='{{ route('agendamentos.agenda') }}?data=' + this.value + '&profissional_id={{ $profissionalId }}'"
+                            class="border-0 focus:ring-0 font-bold text-sm" style="background: transparent; color: var(--brand-header-text);">
                     </div>
                     <div class="px-4 py-2 rounded-lg" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.04);">
                         <span class="font-bold text-lg" style="color: var(--brand-header-text);">
@@ -81,7 +81,6 @@
                         @php
                             $solo = \App\Models\Setting::get('site.solo_mode');
                             if ($solo) {
-                                // quando em modo 'trabalho sozinho', exibir apenas o primeiro profissional (ou o vinculado)
                                 $profissionaisParaExibir = $profissionais->slice(0,1);
                             } else {
                                 $profissionaisParaExibir = $profissionalId 
@@ -104,22 +103,13 @@
                 </thead>
                 <tbody>
                     @php
-                        // Carregar configurações dinâmicas de horários
                         $horarioInicial = \App\Models\Setting::get('agenda.horario_inicial', '08:00');
                         $horarioFinal = \App\Models\Setting::get('agenda.horario_final', '20:00');
                         $duracaoAtendimento = \App\Models\Setting::get('agenda.duracao_atendimento', 50);
                         $intervaloAtendimento = \App\Models\Setting::get('agenda.intervalo_atendimento', 10);
                         $cicloTotal = $duracaoAtendimento + $intervaloAtendimento;
                         
-                        // DEBUG: Mostrar valores carregados
-                        error_log("=== DEBUG AGENDA ===");
-                        error_log("Horário Inicial: " . $horarioInicial);
-                        error_log("Horário Final: " . $horarioFinal);
-                        error_log("Duração Atendimento: " . $duracaoAtendimento);
-                        error_log("Intervalo: " . $intervaloAtendimento);
-                        error_log("Ciclo Total: " . $cicloTotal);
-                        
-                        // GERAR TODOS OS HORÁRIOS DO CICLO (sempre!)
+                        // Gerar horários
                         $todosHorarios = [];
                         $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horarioInicial);
                         $horaFimLimite = \Carbon\Carbon::createFromFormat('H:i', $horarioFinal);
@@ -129,36 +119,7 @@
                             $horaAtual->addMinutes($cicloTotal);
                         }
                         
-                        error_log("Horários gerados: " . implode(', ', $todosHorarios));
-                        
-                        // Coletar horários que têm agendamentos (apenas para verificação)
-                        $horariosComAgendamentos = [];
-                        foreach ($agendamentos as $ag) {
-                            $horaInicio = $ag->data_hora->format('H:i');
-                            $duracao = $ag->servico ? $ag->servico->duracao_minutos : 30;
-                            $horaFim = $ag->data_hora->copy()->addMinutes($duracao)->format('H:i');
-                            
-                            // Adicionar horário de início
-                            if (!in_array($horaInicio, $horariosComAgendamentos)) {
-                                $horariosComAgendamentos[] = $horaInicio;
-                            }
-                            
-                            // Adicionar horários intermediários (a cada ciclo)
-                            $horaAtual = \Carbon\Carbon::createFromFormat('H:i', $horaInicio);
-                            $horaFimObj = \Carbon\Carbon::createFromFormat('H:i', $horaFim);
-                            while ($horaAtual->lt($horaFimObj)) {
-                                $horaStr = $horaAtual->format('H:i');
-                                if (!in_array($horaStr, $horariosComAgendamentos)) {
-                                    $horariosComAgendamentos[] = $horaStr;
-                                }
-                                $horaAtual->addMinutes($cicloTotal);
-                            }
-                        }
-                        
-                        // Usar TODOS os horários do ciclo como base
-                        $horariosComAgendamentos = $todosHorarios;
-                        
-                        // Agrupar agendamentos por profissional e horário
+                        // Agrupar agendamentos por profissional
                         $agendamentosPorProf = [];
                         foreach ($agendamentos as $ag) {
                             $profId = $ag->profissional_id;
@@ -169,115 +130,99 @@
                         }
                     @endphp
                     
-                    @foreach($horariosComAgendamentos as $horario)
+                    @foreach($todosHorarios as $horario)
                         @php
-                            // Verificar se este horário tem algum agendamento em qualquer profissional
-                            $temAgendamento = false;
-                            foreach ($profissionaisParaExibir as $prof) {
-                                $ag = collect($agendamentosPorProf[$prof->id] ?? [])
-                                    ->first(function($ag) use ($horario) {
-                                        $horaAgendamento = $ag->data_hora->format('H:i');
-                                        $duracao = $ag->servico ? $ag->servico->duracao_minutos : 30;
-                                        $horaFim = $ag->data_hora->copy()->addMinutes($duracao)->format('H:i');
-                                        
-                                        // Verificar se o horário está dentro do intervalo do agendamento
-                                        return $horaAgendamento <= $horario && $horario < $horaFim;
-                                    });
-                                if ($ag) {
-                                    $temAgendamento = true;
-                                    break;
-                                }
-                            }
-                            
-                            // Altura da linha: 25px se estiver vazia (mais compacta), 70px se tiver agendamento
-                            $alturaLinha = $temAgendamento ? 70 : 25;
+                            $ehHoraCheia = \Carbon\Carbon::createFromFormat('H:i', $horario)->minute == 0;
+                            $alturaLinha = $ehHoraCheia ? 35 : 25;
                         @endphp
-                        <tr class="transition-colors" style="border-bottom:1px solid var(--brand-border);">
-                            <td class="sticky left-0 z-10 px-4 py-2 text-sm font-semibold border-r" style="border-right:1px solid var(--brand-border); color: var(--text-light); background: var(--brand-surface);">
+                        <tr class="transition-colors" style="border-bottom: {{ $ehHoraCheia ? '1px solid var(--brand-border)' : '1px dashed rgba(128,128,128,0.2)' }}; background: {{ $ehHoraCheia ? 'var(--brand-surface)' : 'rgba(248,249,250,0.5)' }};">
+                            <td class="sticky left-0 z-10 px-4 py-1 text-sm font-semibold border-r" style="border-right:1px solid var(--brand-border); color: var(--text-light); font-weight: {{ $ehHoraCheia ? '600' : '400' }}; font-size: {{ $ehHoraCheia ? '14px' : '12px' }};">
                                 {{ $horario }}
                             </td>
                             @foreach($profissionaisParaExibir as $prof)
                                 <td class="px-2 py-1 border-r relative" style="height: {{ $alturaLinha }}px; border-right:1px solid var(--brand-border); background: transparent;">
                                     @php
-                                        // Encontrar agendamento que começa neste horário
-                                        $agendamentoPrincipal = collect($agendamentosPorProf[$prof->id] ?? [])
-                                            ->first(function($ag) use ($horario) {
+                                        // Encontrar agendamentos que começam neste horário
+                                        $agendamentosNoHorario = collect($agendamentosPorProf[$prof->id] ?? [])
+                                            ->filter(function($ag) use ($horario, $cicloTotal) {
                                                 $horaAgendamento = $ag->data_hora->format('H:i');
-                                                return $horaAgendamento == $horario;
+                                                $horaAgendamentoCarbon = \Carbon\Carbon::createFromFormat('H:i', $horaAgendamento);
+                                                $horarioCarbon = \Carbon\Carbon::createFromFormat('H:i', $horario);
+                                                $horarioFimCarbon = $horarioCarbon->copy()->addMinutes($cicloTotal);
+                                                
+                                                return $horaAgendamentoCarbon >= $horarioCarbon && $horaAgendamentoCarbon < $horarioFimCarbon;
                                             });
                                     @endphp
                                     
-                                    @if($agendamentoPrincipal)
+                                    @if($agendamentosNoHorario->count() > 0)
                                         @php
-                                            $duracao = $agendamentoPrincipal->servico ? $agendamentoPrincipal->servico->duracao_minutos : 30;
-                                            // Calcular quantos slots de ciclo o agendamento ocupa
-                                            $slots = max(1, ceil($duracao / $cicloTotal));
-                                            
-                                            // Calcular altura: considerar que linhas vazias têm 25px e linhas com agendamento têm 70px
-                                            // Mas para simplificar, vamos usar 70px por slot quando há agendamento
-                                            $alturaTotal = ($slots * 70) - 4; // 70px por slot, menos 4px de margem
-                                            $coresStatus = match($agendamentoPrincipal->status) {
-                                                'concluido' => [
-                                                    'bg' => 'bg-green-600',
-                                                    'text' => 'text-white',
-                                                    'border' => 'border-green-700'
-                                                ],
-                                                'pre_concluido' => [
-                                                    'bg' => 'bg-orange-500',
-                                                    'text' => 'text-white',
-                                                    'border' => 'border-orange-600'
-                                                ],
-                                                'agendado' => [
-                                                    'bg' => 'bg-blue-600',
-                                                    'text' => 'text-white',
-                                                    'border' => 'border-blue-700'
-                                                ],
-                                                default => [
-                                                    'bg' => 'bg-gray-500',
-                                                    'text' => 'text-white',
-                                                    'border' => 'border-gray-600'
-                                                ]
-                                            };
+                                            $totalCards = $agendamentosNoHorario->count();
+                                            $temConflito = $totalCards > 1;
                                         @endphp
-                                        <div class="absolute top-1 left-1 right-1 rounded-lg shadow-sm p-2 overflow-hidden transition hover:scale-105" 
-                                             style="height: {{ $alturaTotal }}px; z-index: 5; background: var(--brand-secondary); color: var(--brand-on-secondary); border-left: 3px solid rgba(0,0,0,0.1);">
-                                            <div class="flex flex-col h-full justify-between">
-                                                <div>
-                                                    <div class="font-bold text-sm truncate">{{ $agendamentoPrincipal->nome_cliente }}</div>
-                                                    @if($agendamentoPrincipal->servico)
-                                                        <div class="text-xs opacity-90 truncate">{{ $agendamentoPrincipal->servico->nome }}</div>
-                                                    @endif
-                                                </div>
-                                                <div class="flex items-center justify-between mt-1">
-                                                    <div class="text-xs font-medium">{{ $agendamentoPrincipal->data_hora->format('H:i') }}</div>
-                                                    <div class="text-xs opacity-75">{{ $duracao }}min</div>
-                                                </div>
-                                                <!-- Botões de Ação -->
-                                                <div class="flex gap-1 mt-2">
-                                                    <button onclick="event.stopPropagation(); window.location.href='{{ route('agendamentos.edit', $agendamentoPrincipal) }}'" 
-                                                            class="flex-1 text-xs px-2 py-1 rounded transition-colors" 
-                                                            style="background: rgba(255,255,255,0.1); hover:background: rgba(255,255,255,0.2);"
-                                                            title="Editar">
-                                                        ✏️
-                                                    </button>
+                                        
+                                        <div class="flex gap-1 p-1" style="height: auto; align-items: flex-start;">
+                                            @foreach($agendamentosNoHorario as $index => $agendamento)
+                                                @php
+                                                    $duracao = $agendamento->servico ? $agendamento->servico->duracao_minutos : 30;
+                                                    $alturaCard = max(60, $duracao);
                                                     
-                                                    @if($agendamentoPrincipal->status == 'agendado')
-                                                        <button onclick="event.stopPropagation(); window.location.href='{{ route('agendamentos.concluir', $agendamentoPrincipal) }}'" 
-                                                                class="flex-1 text-xs px-2 py-1 rounded transition-colors" 
-                                                                style="background: rgba(34,197,94,0.2); hover:background: rgba(34,197,94,0.3);"
-                                                                title="Concluir Atendimento">
-                                                            ✅
-                                                        </button>
-                                                    @endif
+                                                    // Cor baseada no status
+                                                    $corStatus = match($agendamento->status) {
+                                                        'concluido' => '#10B981',
+                                                        'pre_concluido' => '#F59E0B',
+                                                        'agendado' => '#3B82F6',
+                                                        default => '#6B7280'
+                                                    };
                                                     
-                                                    <button onclick="removerAgendamento({{ $agendamentoPrincipal->id }}, event)" 
-                                                            class="flex-1 text-xs px-2 py-1 rounded transition-colors" 
-                                                            style="background: rgba(239,68,68,0.3); hover:background: rgba(239,68,68,0.4);"
-                                                            title="Remover Permanentemente">
-                                                        🗑️
-                                                    </button>
+                                                    // Se houver múltiplos, todos ficam vermelhos
+                                                    if ($temConflito) {
+                                                        $corStatus = '#DC2626';
+                                                    }
+                                                    
+                                                    // Calcular largura baseada no número de cards
+                                                    $larguraCard = $temConflito ? (90 / $totalCards) : 90;
+                                                @endphp
+                                                
+                                                <div class="rounded-lg shadow-sm p-2 overflow-hidden transition hover:scale-105 cursor-pointer"
+                                                     style="background: {{ $corStatus }}; color: white; min-height: {{ $alturaCard }}px; width: {{ $larguraCard }}%; border-left: 3px solid rgba(0,0,0,0.2); flex-shrink: 0;"
+                                                     onclick="window.location.href='{{ route('agendamentos.edit', $agendamento) }}'">
+                                                    <div class="flex flex-col justify-between text-xs">
+                                                        @if($temConflito)
+                                                            <div class="font-bold mb-1">⚠️</div>
+                                                        @endif
+                                                        <div>
+                                                            <div class="font-bold truncate">{{ $agendamento->nome_cliente }}</div>
+                                                            @if($agendamento->servico)
+                                                                <div class="opacity-90 truncate">{{ $agendamento->servico->nome }}</div>
+                                                            @endif
+                                                        </div>
+                                                        <div class="flex items-center justify-between mt-1">
+                                                            <span class="font-medium">{{ $agendamento->data_hora->format('H:i') }}</span>
+                                                            <span class="opacity-75">{{ $duracao }}min</span>
+                                                        </div>
+                                                        <div class="flex gap-1 mt-2">
+                                                            <button onclick="event.stopPropagation(); window.location.href='{{ route('agendamentos.edit', $agendamento) }}'" 
+                                                                    class="flex-1 text-xs px-1 py-1 rounded transition-colors bg-white/20 hover:bg-white/30"
+                                                                    title="Editar">✏️</button>
+                                                            @if($agendamento->status == 'agendado')
+                                                                <button onclick="event.stopPropagation(); window.location.href='{{ route('agendamentos.concluir', $agendamento) }}'" 
+                                                                        class="flex-1 text-xs px-1 py-1 rounded transition-colors bg-green-500/30 hover:bg-green-500/40"
+                                                                        title="Concluir">✅</button>
+                                                            @endif
+                                                            <button onclick="event.stopPropagation(); removerAgendamento({{ $agendamento->id }}, event)" 
+                                                                    class="flex-1 text-xs px-1 py-1 rounded transition-colors bg-red-500/30 hover:bg-red-500/40"
+                                                                    title="Remover">🗑️</button>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <!-- Slot disponível -->
+                                        <div class="absolute inset-1 border-2 border-dashed border-gray-300 rounded flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity cursor-pointer" 
+                                             onclick="window.location.href='{{ route('agendamentos.create') }}?data={{ $data }}&profissional_id={{ $prof->id }}&horario={{ $horario }}'"
+                                             title="Clique para agendar">
+                                            <span class="text-xs text-gray-500">+</span>
                                         </div>
                                     @endif
                                 </td>
@@ -294,51 +239,24 @@
         <div class="flex flex-wrap items-center gap-4">
             <span class="text-sm font-semibold" style="color: var(--text-light);">Legenda:</span>
             <div class="flex items-center gap-2">
-                <div class="w-4 h-4" style="background: var(--brand-primary); border-radius:6px;"></div>
+                <div class="w-4 h-4" style="background: #3B82F6; border-radius:6px;"></div>
                 <span class="text-sm" style="color: var(--text-light);">Agendado</span>
             </div>
             <div class="flex items-center gap-2">
-                <div class="w-4 h-4" style="background: var(--brand-warning); border-radius:6px;"></div>
+                <div class="w-4 h-4" style="background: #F59E0B; border-radius:6px;"></div>
                 <span class="text-sm" style="color: var(--text-light);">Pré-Concluído</span>
             </div>
             <div class="flex items-center gap-2">
-                <div class="w-4 h-4" style="background: var(--brand-success); border-radius:6px;"></div>
+                <div class="w-4 h-4" style="background: #10B981; border-radius:6px;"></div>
                 <span class="text-sm" style="color: var(--text-light);">Concluído</span>
             </div>
             <div class="flex items-center gap-2">
-                <div class="w-4 h-4" style="background: var(--brand-muted); border-radius:6px;"></div>
-                <span class="text-sm" style="color: var(--text-light);">Cancelado</span>
+                <div class="w-4 h-4" style="background: #DC2626; border-radius:6px;"></div>
+                <span class="text-sm" style="color: var(--text-light);">Conflito</span>
             </div>
         </div>
     </div>
 </div>
-
-<style>
-    /* Scrollbar personalizada */
-    .overflow-x-auto::-webkit-scrollbar {
-        height: 8px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 4px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-thumb {
-        background: var(--brand-secondary);
-        border-radius: 4px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-        background: var(--brand-secondary);
-    }
-    
-    /* Esconder atributos onclick visualmente */
-    .cursor-pointer[onclick] {
-        /* Não mostrar o onclick como texto */
-        user-select: none;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-    }
-</style>
 
 <script>
 function removerAgendamento(id, event) {
