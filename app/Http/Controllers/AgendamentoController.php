@@ -8,11 +8,18 @@ use App\Models\Cliente;
 use App\Models\Servico;
 use App\Models\FormaPagamento;
 use App\Models\Pagamento;
+use App\Services\AgendaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AgendamentoController extends Controller
 {
+    protected $agendaService;
+    
+    public function __construct(AgendaService $agendaService)
+    {
+        $this->agendaService = $agendaService;
+    }
     public function index(Request $request)
     {
         $profissionalId = $request->input('profissional_id');
@@ -26,7 +33,14 @@ class AgendamentoController extends Controller
         }
 
         $agendamentos = $query->orderBy('data_hora')->get();
-        $profissionais = Profissional::where('ativo', true)->get();
+        
+        // Cache de profissionais ativos
+        $cacheKey = 'profissionais_ativos_index_' . md5(serialize([$profissionalId, $data]));
+        $profissionais = \Cache::remember($cacheKey, 3600, function () {
+            return Profissional::where('ativo', true)
+                ->with('user')
+                ->get();
+        });
 
         return view('agendamentos.index', compact('agendamentos', 'profissionais', 'data', 'profissionalId'));
     }
@@ -44,25 +58,50 @@ class AgendamentoController extends Controller
 
         $data = $request->input('data', today());
 
-        $query = Agendamento::with(['profissional.user', 'servicos', 'cliente'])
-            ->whereDate('data_hora', $data);
+        // Query otimizada com eager loading
+        $agendamentos = Agendamento::with(['profissional.user', 'servicos', 'cliente'])
+            ->whereDate('data_hora', $data)
+            ->orderBy('data_hora')
+            ->get();
+        
+        // Cache de profissionais ativos por 1 hora
+        $cacheKey = 'profissionais_ativos_' . md5(serialize([$profissionalId, $data]));
+        $profissionais = \Cache::remember($cacheKey, 3600, function () {
+            return Profissional::where('ativo', true)
+                ->with('user')
+                ->get();
+        });
 
-        if ($profissionalId) {
-            $query->where('profissional_id', $profissionalId);
-        }
+        // Gerar grade completa usando o novo método
+        $gradeAgenda = $this->agendaService->gerarGradeAgenda($agendamentos, $profissionais, $data, $profissionalId);
 
-        $agendamentos = $query->orderBy('data_hora')->get();
-        $profissionais = Profissional::where('ativo', true)->get();
-
-        return view('agendamentos.agenda', compact('agendamentos', 'profissionais', 'data', 'profissionalId'));
+        return view('agendamentos.agenda-nova', [
+            'gradeAgenda' => $gradeAgenda,
+            'data' => $data,
+            'profissionalId' => $profissionalId,
+            'agendaService' => $this->agendaService
+        ]);
     }
 
     public function create()
     {
         $user = auth()->user();
-        $profissionais = Profissional::where('ativo', true)->get();
+        
+        // Cache de profissionais ativos
+        $cacheKey = 'profissionais_ativos_create';
+        $profissionais = \Cache::remember($cacheKey, 3600, function () {
+            return Profissional::where('ativo', true)
+                ->with('user')
+                ->get();
+        });
+        
         $clientes = Cliente::orderBy('nome')->get();
-        $servicos = Servico::where('ativo', true)->get();
+        
+        // Cache de serviços ativos
+        $cacheKey = 'servicos_ativos_create';
+        $servicos = \Cache::remember($cacheKey, 3600, function () {
+            return Servico::where('ativo', true)->get();
+        });
         
         // Se for profissional, pré-selecionar ela mesma
         $profissionalSelecionado = $user->isProfissional() ? $user->profissional->id : null;
@@ -328,7 +367,7 @@ class AgendamentoController extends Controller
 
     public function autoAgendar()
     {
-        $profissionais = Profissional::where('ativo', true)->get();
+        $profissionais = Profissional::where('ativo', true)->with('user')->get();
         $servicos = Servico::where('ativo', true)->get();
         
         // Verificar se o usuário logado quer mostrar agenda comprometida
@@ -387,8 +426,8 @@ class AgendamentoController extends Controller
             
             $horaFim = $horaInicio->copy()->addMinutes($duracaoAg);
             
-            // Debug: mostrar agendamentos existentes
-            \Log::info("Agendamento existente: {$ag->id} - {$horaInicio->format('H:i')} as {$horaFim->format('H:i')} ({$duracaoAg}min)");
+            // Debug: mostrar agendamentos existentes (removido em produção)
+            // \Log::info("Agendamento existente: {$ag->id} - {$horaInicio->format('H:i')} as {$horaFim->format('H:i')} ({$duracaoAg}min)");
             
             $intervalosOcupados[] = [
                 'inicio' => $horaInicio,
@@ -404,13 +443,13 @@ class AgendamentoController extends Controller
         
         // Verificar sobreposição com agendamentos existentes
         $disponivel = true;
-        \Log::info("Verificando horário: {$horaDesejadaObj->format('H:i')} as {$horaFimDesejada->format('H:i')} ({$duracao}min)");
+        // \Log::info("Verificando horário: {$horaDesejadaObj->format('H:i')} as {$horaFimDesejada->format('H:i')} ({$duracao}min)");
         
         foreach ($intervalosOcupados as $intervalo) {
             // Lógica simples: verifica se há sobreposição real
             // Novo agendamento começa antes do fim do existente E termina depois do início do existente
             $sobreposicao = $horaDesejadaObj->lt($intervalo['fim']) && $horaFimDesejada->gt($intervalo['inicio']);
-            \Log::info("Conflito com {$intervalo['inicio']->format('H:i')}-{$intervalo['fim']->format('H:i')}: " . ($sobreposicao ? 'SIM' : 'NÃO'));
+            // \Log::info("Conflito com {$intervalo['inicio']->format('H:i')}-{$intervalo['fim']->format('H:i')}: " . ($sobreposicao ? 'SIM' : 'NÃO'));
             
             if ($sobreposicao) {
                 $disponivel = false;
@@ -418,7 +457,7 @@ class AgendamentoController extends Controller
             }
         }
         
-        \Log::info("Resultado: " . ($disponivel ? 'DISPONÍVEL' : 'INDISPONÍVEL'));
+        // \Log::info("Resultado: " . ($disponivel ? 'DISPONÍVEL' : 'INDISPONÍVEL'));
 
         $sugestoes = [];
         if (!$disponivel) {
@@ -524,8 +563,8 @@ class AgendamentoController extends Controller
         }
         */
         
-        // Debug: verificar configuração
-        \Log::info("mostrar_agenda_comprometida: " . ($mostrarAgendaComprometida ? 'TRUE' : 'FALSE'));
+        // Debug: verificar configuração (removido em produção)
+        // \Log::info("mostrar_agenda_comprometida: " . ($mostrarAgendaComprometida ? 'TRUE' : 'FALSE'));
 
         // Buscar agendamentos do profissional na data
         // MUDANÇA: Não buscar agendamentos para mostrar todos horários disponíveis

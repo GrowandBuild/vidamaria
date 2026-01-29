@@ -7,6 +7,7 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'App\\Console\\Commands\\BackupFinancialData' => $baseDir . '/app/Console/Commands/BackupFinancialData.php',
+    'App\\Console\\Commands\\DiagnosticoLogoCommand' => $baseDir . '/app/Console/Commands/DiagnosticoLogoCommand.php',
     'App\\Console\\Commands\\LogClearCommand' => $baseDir . '/app/Console/Commands/LogClearCommand.php',
     'App\\Console\\Commands\\SyncServicesToSeeder' => $baseDir . '/app/Console/Commands/SyncServicesToSeeder.php',
     'App\\Console\\Kernel' => $baseDir . '/app/Console/Kernel.php',
@@ -46,6 +47,7 @@ return array(
     'App\\Http\\Requests\\ProfileUpdateRequest' => $baseDir . '/app/Http/Requests/ProfileUpdateRequest.php',
     'App\\Models\\Agendamento' => $baseDir . '/app/Models/Agendamento.php',
     'App\\Models\\AuditLog' => $baseDir . '/app/Models/AuditLog.php',
+    'App\\Models\\Ausencia' => $baseDir . '/app/Models/Ausencia.php',
     'App\\Models\\Cliente' => $baseDir . '/app/Models/Cliente.php',
     'App\\Models\\FormaPagamento' => $baseDir . '/app/Models/FormaPagamento.php',
     'App\\Models\\Pagamento' => $baseDir . '/app/Models/Pagamento.php',
@@ -58,6 +60,7 @@ return array(
     'App\\Providers\\BroadcastServiceProvider' => $baseDir . '/app/Providers/BroadcastServiceProvider.php',
     'App\\Providers\\EventServiceProvider' => $baseDir . '/app/Providers/EventServiceProvider.php',
     'App\\Providers\\RouteServiceProvider' => $baseDir . '/app/Providers/RouteServiceProvider.php',
+    'App\\Services\\AgendaService' => $baseDir . '/app/Services/AgendaService.php',
     'App\\View\\Components\\AppLayout' => $baseDir . '/app/View/Components/AppLayout.php',
     'App\\View\\Components\\GuestLayout' => $baseDir . '/app/View/Components/GuestLayout.php',
     'Attribute' => $vendorDir . '/symfony/polyfill-php80/Resources/stubs/Attribute.php',

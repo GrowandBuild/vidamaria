@@ -236,10 +236,8 @@ class ProfileController extends Controller
             \App\Models\Setting::set('brand.btn_secondary_hover', $request->input('btn_secondary_hover'));
         }
 
-        // Solo mode: trabalho sozinho - só atualizar se for enviado
-        if ($request->has('solo_mode')) {
-            \App\Models\Setting::set('site.solo_mode', $request->boolean('solo_mode'));
-        }
+        // Solo mode: trabalho sozinho - sempre atualizar
+        \App\Models\Setting::set('site.solo_mode', $request->boolean('solo_mode'));
 
         // Public schedule mode: mostrar agenda pública aos clientes - só atualizar se for enviado
         if ($request->has('public_schedule_mode')) {
